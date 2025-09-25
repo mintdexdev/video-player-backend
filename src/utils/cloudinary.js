@@ -19,8 +19,7 @@ export const uploadOnCloudinary = async (localFilePath) => {
       })
 
     // file upload success
-    console.log("file upload success");
-    console.log(res.url);
+    fs.unlinkSync(localFilePath)
     return res;
 
   } catch (error) {

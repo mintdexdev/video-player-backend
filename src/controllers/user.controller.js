@@ -25,19 +25,22 @@ const registerUser = asyncHandler(async (req, res) => {
   }
 
   // user already exist check?
-  const existingUser = User.findOne({
+  const existingUser = await User.findOne({
     $or: [{ username }, { email }]
   })
 
   if (existingUser)
     throw new ApiError(409, "username or email is taken")
 
-  // check for images, avatars 
-  // ! remove after check
-  console.log(req.files)
 
+  // check for images, avatars 
   const avatarLocalPath = req.files?.avatar[0]?.path
-  const coverImageLocalPath = req.files?.coverImage[0]?.path
+  // const coverImageLocalPath = req.files?.coverImage[0]?.path
+
+  let coverImageLocalPath;
+  if (req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length > 0) {
+    coverImageLocalPath = req.files.coverImage[0].path
+  }
 
   if (!avatarLocalPath) {
     throw new ApiError(409, "Avatar file is required")
@@ -48,7 +51,7 @@ const registerUser = asyncHandler(async (req, res) => {
   const coverImage = await uploadOnCloudinary(coverImageLocalPath)
 
   if (!avatar) {
-    throw new ApiError(409, "Avatar not uploaded to cloudinary is required")
+    throw new ApiError(409, "Avatar not uploaded to cloudinary")
   }
 
   // create user object - create entry in database
@@ -61,13 +64,13 @@ const registerUser = asyncHandler(async (req, res) => {
     password
   })
 
-  const createdUser = User.findById(user._id).select("-password -refreshToken -watchHistory")
+  const createdUser = await User.findById(user._id).select("-password -refreshToken -watchHistory")
 
   if (!createdUser) {
     throw new ApiError(500, "error while creating the user")
   }
 
-  res.status(201).json(
+  return res.status(201).json(
     new ApiResponse(201, createdUser, "User created success", true)
   )
 })
